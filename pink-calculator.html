@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pink Calculator</title>
+<meta name="claude:search" content="A pink and white calculator app. Adds, subtracts, multiplies and divides, with percent, plus or minus, backspace, a copy button and a history of recent sums. Works with a keyboard or by tapping. Exact decimals, so 0.1 plus 0.2 gives 0.3. Light and dark mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--page:#FFE9F0;--card:#FFFFFF;--screen:#FFF5F8;--ink:#4A1F33;--muted:#85596C;--key:#FDE3EB;--fn:#F7C3D5;--op:#C72E65;--eq:#9E1F4D;--onop:#FFFFFF;--line:#F4CCDA;--focus:#9E1F4D;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#1F0F17;--card:#2B1520;--screen:#241019;--ink:#FFE9F0;--muted:#E3B5C7;--key:#3E2230;--fn:#5A2F43;--op:#F06292;--eq:#FF8AB0;--onop:#2B1520;--line:#4D2D3C;--focus:#FFC1D6}}
+:root[data-theme="dark"]{--page:#1F0F17;--card:#2B1520;--screen:#241019;--ink:#FFE9F0;--muted:#E3B5C7;--key:#3E2230;--fn:#5A2F43;--op:#F06292;--eq:#FF8AB0;--onop:#2B1520;--line:#4D2D3C;--focus:#FFC1D6}
+html{color-scheme:light dark;min-height:100%}
+body{margin:0;min-height:100%;display:grid;place-items:center;padding:16px;background:var(--page);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.calc{width:100%;max-width:360px;background:var(--card);border-radius:32px;padding:18px;box-shadow:0 10px 30px rgba(158,31,77,.12)}
+.screen{position:relative;background:var(--screen);border-radius:22px;padding:14px 16px 12px;text-align:right;min-height:132px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.expr{min-height:1.5em;color:var(--muted);font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.out{display:block;font-size:3.25rem;font-weight:400;line-height:1.15;overflow:hidden;white-space:nowrap}
+.out.m{font-size:2.6rem}.out.s{font-size:2rem}.out.xs{font-size:1.55rem}
+.out.err{font-size:1.4rem;color:var(--op);font-weight:600}
+#copy{position:absolute;left:10px;top:10px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:transparent;color:var(--muted);font:600 .9rem "DM Sans",system-ui,sans-serif;cursor:pointer}
+#copy:hover{background:var(--key)}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.k{min-height:64px;border:0;border-radius:20px;background:var(--key);color:var(--ink);font:600 1.5rem "DM Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.k.fn{background:var(--fn)}
+.k.op{background:var(--op);color:var(--onop);font-size:1.7rem}
+.k.op.on{background:var(--card);color:var(--op);box-shadow:inset 0 0 0 3px var(--op)}
+.k.eq{background:var(--eq);color:var(--onop);font-size:1.7rem}
+.k.down{filter:brightness(.92)}
+@media (prefers-reduced-motion:no-preference){.k{transition:transform .08s}.k:active,.k.down{transform:scale(.95)}}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hist{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.hist summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--muted)}
+.hist ul{list-style:none;margin:0;padding:0}
+.hist li button{width:100%;min-height:44px;display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border:0;border-radius:12px;background:none;color:var(--ink);font:400 .95rem "DM Sans",system-ui,sans-serif;cursor:pointer;text-align:left}
+.hist li button:hover{background:var(--key)}
+.hist .none{color:var(--muted);padding:6px 10px;margin:0}
+#hclear{min-height:44px;margin-top:4px;border:0;background:none;color:var(--op);font:600 .95rem "DM Sans",system-ui,sans-serif;cursor:pointer;padding:0 10px}
+.note{max-width:360px;margin:14px 6px 0;color:var(--muted);font-size:.875rem;line-height:1.5;text-align:center}
+</style>
+</head>
+<body>
+<div>
+<main class="calc">
+  <h1 class="sr">Calculator</h1>
+  <section class="screen" aria-label="Display">
+    <button id="copy" type="button" aria-label="Copy result">Copy</button>
+    <div id="expr" class="expr" aria-hidden="true"></div>
+    <output id="out" class="out" aria-label="Current number">0</output>
+  </section>
+  <div class="pad" role="group" aria-label="Calculator keys">
+    <button class="k fn" data-k="clear" aria-label="Clear all">AC</button>
+    <button class="k fn" data-k="back" aria-label="Backspace">&#9003;</button>
+    <button class="k fn" data-k="%" aria-label="Percent">%</button>
+    <button class="k op" data-k="/" aria-label="Divide">&divide;</button>
+    <button class="k" data-k="7">7</button><button class="k" data-k="8">8</button><button class="k" data-k="9">9</button>
+    <button class="k op" data-k="*" aria-label="Multiply">&times;</button>
+    <button class="k" data-k="4">4</button><button class="k" data-k="5">5</button><button class="k" data-k="6">6</button>
+    <button class="k op" data-k="-" aria-label="Minus">&minus;</button>
+    <button class="k" data-k="1">1</button><button class="k" data-k="2">2</button><button class="k" data-k="3">3</button>
+    <button class="k op" data-k="+" aria-label="Plus">+</button>
+    <button class="k fn" data-k="neg" aria-label="Plus or minus">&plusmn;</button>
+    <button class="k" data-k="0">0</button>
+    <button class="k" data-k="." aria-label="Decimal point">.</button>
+    <button class="k eq" data-k="=" aria-label="Equals">=</button>
+  </div>
+  <details class="hist">
+    <summary>History</summary>
+    <ul id="hl"></ul>
+    <button id="hclear" type="button">Clear history</button>
+  </details>
+  <div id="sr" class="sr" role="status" aria-live="polite"></div>
+</main>
+<p class="note">Works in the order you press the keys, like a pocket calculator: 2 + 3 &times; 4 = 20. You can also type on a keyboard.</p>
+</div>
+
+<script>
+// ==ENGINE START==
+const SYM = { "+": "+", "-": "\u2212", "*": "\u00d7", "/": "\u00f7" };
+const MAXD = 12;
+// Snap float noise (0.30000000000000004 -> 0.3) but keep real precision (1/3 stays 1/3 so 1/3*3 is 1).
+function tidy(r) { if (!isFinite(r)) return r; const c = Number(r.toPrecision(14)); return Math.abs(c - r) <= 4 * Number.EPSILON * Math.abs(r) ? c : r; }
+function show(n) { if (!isFinite(n)) return null; let v = Number(n.toPrecision(12)); if (Object.is(v, -0)) v = 0; return String(v).replace("e+", "e"); }
+function group(s) { const m = /^(-?)(\d+)(\.\d*)?(e-?\d+)?$/.exec(s); return m ? m[1] + m[2].replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + (m[3] || "") + (m[4] || "") : s; }
+const fresh = () => ({ cur: "0", exact: null, prev: null, op: null, awaiting: false, replace: false, expr: "", error: null, history: [] });
+const operand = (s) => (s.replace && s.exact !== null ? s.exact : Number(s.cur));
+const calc = (a, op, b) => (op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : b === 0 ? null : a / b);
+const fail = (s, msg) => ({ ...fresh(), history: s.history, error: msg });
+const E_ZERO = "Can\u2019t divide by zero", E_BIG = "Number too large";
+
+function finish(s, r) { const t = tidy(r), str = show(t); return str === null ? null : { t, str }; }
+function digit(s, d) {
+  if (s.replace) return { ...s, cur: d, exact: null, replace: false, awaiting: false, expr: s.op ? s.expr : "" };
+  if (s.cur.replace(/[-.]/g, "").length >= MAXD) return s;
+  if (s.cur.replace("-", "") === "0") return { ...s, cur: (s.cur[0] === "-" ? "-" : "") + d };
+  return { ...s, cur: s.cur + d };
+}
+function dot(s) {
+  if (s.replace) return { ...s, cur: "0.", exact: null, replace: false, awaiting: false, expr: s.op ? s.expr : "" };
+  return s.cur.includes(".") ? s : { ...s, cur: s.cur + "." };
+}
+function operator(s, k) {
+  if (s.op && s.awaiting) return { ...s, op: k, expr: group(show(s.prev)) + " " + SYM[k] };
+  if (s.op) {
+    const r = calc(s.prev, s.op, operand(s)); if (r === null) return fail(s, E_ZERO);
+    const f = finish(s, r); if (!f) return fail(s, E_BIG);
+    return { ...s, prev: f.t, cur: f.str, exact: f.t, op: k, awaiting: true, replace: true, expr: group(f.str) + " " + SYM[k] };
+  }
+  const v = operand(s);
+  return { ...s, prev: v, op: k, awaiting: true, replace: true, expr: group(show(v)) + " " + SYM[k] };
+}
+function equals(s) {
+  if (!s.op) return s;
+  const b = operand(s), r = calc(s.prev, s.op, b); if (r === null) return fail(s, E_ZERO);
+  const f = finish(s, r); if (!f) return fail(s, E_BIG);
+  const text = group(show(s.prev)) + " " + SYM[s.op] + " " + group(show(b));
+  return { ...s, cur: f.str, exact: f.t, prev: null, op: null, awaiting: false, replace: true, expr: text + " =", history: [{ expr: text, result: f.str }, ...s.history].slice(0, 10) };
+}
+function percent(s) {
+  const v = operand(s), r = tidy((s.op === "+" || s.op === "-") && s.prev !== null ? (s.prev * v) / 100 : v / 100);
+  return { ...s, cur: show(r), exact: r, replace: true, awaiting: false };
+}
+function negate(s) {
+  if (s.awaiting) return { ...s, cur: "-0", exact: null, replace: false, awaiting: false };
+  if (s.replace) { const r = -operand(s); return { ...s, cur: show(r), exact: r }; }
+  if (s.cur === "0") return s;
+  return { ...s, cur: s.cur[0] === "-" ? s.cur.slice(1) : "-" + s.cur };
+}
+function back(s) { if (s.replace) return s; let c = s.cur.slice(0, -1); if (c === "" || c === "-") c = "0"; return { ...s, cur: c }; }
+function press(s, k) {
+  if (s.error) { s = { ...fresh(), history: s.history }; if (!/^[0-9.]$/.test(k)) return s; }
+  if (/^[0-9]$/.test(k)) return digit(s, k);
+  switch (k) {
+    case ".": return dot(s);
+    case "+": case "-": case "*": case "/": return operator(s, k);
+    case "=": return equals(s);
+    case "%": return percent(s);
+    case "neg": return negate(s);
+    case "back": return back(s);
+    case "clear": return { ...fresh(), history: s.history };
+  }
+  return s;
+}
+function load(s, str) { return { ...(s.error ? { ...fresh(), history: s.history } : s), cur: str, exact: Number(str), replace: true, awaiting: false }; }
+const shown = (s) => (s.error ? s.error : group(s.cur));
+// ==ENGINE END==
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const out = $("out"), expr = $("expr"), sr = $("sr"), list = $("hl");
+  const KEY = "pinkcalc.history";
+  let s = fresh();
+  try { const h = JSON.parse(localStorage.getItem(KEY) || "[]"); if (Array.isArray(h)) s.history = h.filter((x) => x && typeof x.expr === "string" && typeof x.result === "string").slice(0, 10); } catch (e) { /* storage unavailable: history lasts this visit only */ }
+
+  function render(announce) {
+    const t = shown(s), n = t.length;
+    out.textContent = t;
+    out.className = "out" + (s.error ? " err" : n > 16 ? " xs" : n > 12 ? " s" : n > 9 ? " m" : "");
+    expr.textContent = s.expr;
+    document.querySelectorAll(".k.op").forEach((b) => { const on = s.op === b.dataset.k && s.awaiting; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    list.innerHTML = "";
+    if (!s.history.length) { const li = document.createElement("li"); li.innerHTML = '<p class="none">Your recent sums will appear here.</p>'; list.appendChild(li); }
+    s.history.forEach((h) => {
+      const li = document.createElement("li"), b = document.createElement("button");
+      b.type = "button"; b.setAttribute("aria-label", h.expr + " equals " + h.result + ". Use this result.");
+      b.innerHTML = "<span></span><strong></strong>"; b.firstChild.textContent = h.expr; b.lastChild.textContent = group(h.result);
+      b.addEventListener("click", () => { s = load(s, h.result); render("Loaded " + group(h.result)); });
+      li.appendChild(b); list.appendChild(li);
+    });
+    $("hclear").hidden = !s.history.length;
+    if (announce) sr.textContent = announce;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(s.history)); } catch (e) { /* ignore */ } }
+  function go(k) {
+    const before = s.history.length;
+    s = press(s, k);
+    if (s.history.length !== before || k === "clear") save();
+    render(s.error ? s.error : k === "=" || k === "%" ? "Result " + shown(s) : "");
+  }
+
+  document.querySelector(".pad").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (b) go(b.dataset.k); });
+  $("hclear").addEventListener("click", () => { s = { ...s, history: [] }; save(); render("History cleared"); });
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(s.error ? "" : s.cur); sr.textContent = "Copied " + shown(s); $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1200); }
+    catch (e) { sr.textContent = "Could not copy. Select the number and copy it instead."; }
+  });
+
+  const MAP = { Enter: "=", "=": "=", Backspace: "back", Escape: "clear", Delete: "clear", c: "clear", C: "clear", "%": "%", x: "*", X: "*", "*": "*", "/": "/", "+": "+", "-": "-", ",": "." };
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("summary,#copy,#hclear,.hist li")) { if (!(e.key === "Escape")) return; }
+    const k = /^[0-9.]$/.test(e.key) ? e.key : MAP[e.key];
+    if (!k) return;
+    e.preventDefault();
+    const btn = document.querySelector('.k[data-k="' + k + '"]');
+    if (btn) { btn.classList.add("down"); setTimeout(() => btn.classList.remove("down"), 110); }
+    go(k);
+  });
+  render("");
+})();
+</script>
+</body>
+</html>
